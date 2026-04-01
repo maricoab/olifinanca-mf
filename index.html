@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | Financial OS + AI Chat</title>
+    
+    <!-- Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --- DESIGN SYSTEM: DARK MODE --- */
+        :root {
+            --bg-app: #09090b;
+            --bg-panel: #18181b;
+            --bg-element: #27272a;
+            --bg-hover: #3f3f46;
+            --border-subtle: #27272a;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --text-tertiary: #71717a;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --whatsapp-green: #25D366;
+            --font-main: 'Inter', sans-serif;
+            --radius-sm: 6px;
+            --radius-lg: 16px;
+            --shadow-card: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        
+        body {
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            position: fixed; inset: 0; z-index: 100;
+            background: radial-gradient(circle at top right, #1e1b4b 0%, var(--bg-app) 40%);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .login-card {
+            width: 100%; max-width: 400px;
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .brand-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+        .brand-icon {
+            width: 32px; height: 32px; background: var(--accent-gradient);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1rem;
+        }
+
+        .input-field {
+            width: 100%; padding: 0.75rem 1rem; background: var(--bg-element);
+            border: 1px solid transparent; border-radius: var(--radius-sm);
+            color: var(--text-primary); font-family: var(--font-main);
+            font-size: 0.9rem; transition: all 0.2s; margin-bottom: 1rem;
+        }
+        .input-field:focus { background: var(--bg-panel); border-color: var(--text-tertiary); }
+
+        .btn-brand {
+            width: 100%; padding: 0.75rem; background: var(--accent-gradient);
+            border: none; border-radius: var(--radius-sm); color: white;
+            font-weight: 600; font-size: 0.9rem; cursor: pointer;
+            transition: opacity 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+
+        .error-msg {
+            color: #f87171; font-size: 0.85rem; margin-top: 0.5rem;
+            display: none; text-align: center;
+        }
+        .error-msg.show { display: block; animation: shake 0.3s; }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+        /* --- DASHBOARD LAYOUT --- */
+        #dashboard-screen { display: none; height: 100vh; display: flex; }
+
+        .sidebar {
+            width: 260px; background: var(--bg-panel);
+            border-right: 1px solid var(--border-subtle);
+            padding: 1.5rem; display: flex; flex-direction: column;
+        }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 0.75rem 1rem; margin-bottom: 0.25rem;
+            color: var(--text-secondary); border-radius: var(--radius-sm);
+            text-decoration: none; font-size: 0.9rem; font-weight: 500;
+            transition: 0.2s; cursor: pointer;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--bg-element); color: var(--text-primary); border-left: 3px solid #6366f1; }
+        
+        .user-mini { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 10px; }
+        .avatar { width: 32px; height: 32px; background: var(--bg-element); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); font-size: 0.8rem; }
+
+        .main-content { flex: 1; overflow-y: auto; padding: 2rem; }
+
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; }
+        .page-title h1 { font-size: 1.5rem; font-weight: 700; }
+        .page-title p { color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card {
+            background: var(--bg-panel); border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg); padding: 1.5rem; position: relative; overflow: hidden;
+        }
+        .stat-label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 500; margin-bottom: 0.5rem; }
+        .stat-value { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; }
+        .stat-icon { position: absolute; top: 1.5rem; right: 1.5rem; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        
+        .icon-income { background: rgba(52, 211, 153, 0.1); color: #34d399; }
+        .icon-expense { background: rgba(248, 113, 113, 0.1); color: #f87171; }
+        .icon-total { background: rgba(99, 102, 241, 0.1); color: #818cf8; }
+
+        .content-area { display: grid; grid-template-columns: 2.5fr 1fr; gap: 1.5rem; }
+        .panel { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; display: flex; flex-direction: column; }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        
+        .search-bar { background: var(--bg-app); border: 1px solid var(--border-subtle); padding: 0.5rem 1rem; border-radius: var(--radius-sm); color: var(--text-primary); width: 250px; font-size: 0.85rem; }
+
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { text-align: left; padding: 1rem; font-size: 0.75rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
+        .data-table td { padding: 1rem; border-bottom: 1px solid var(--border-subtle); font-size: 0.9rem; color: var(--text-primary); }
+        .data-table tr:last-child td { border-bottom: none; }
+        
+        .btn-icon { background: var(--bg-element); border: none; color: var(--text-secondary); width: 32px; height: 32px; border-radius: 6px; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; }
+        .btn-icon:hover { background: var(--bg-hover); color: var(--text-primary); }
+        
+        .btn-add { background: var(--text-primary); color: var(--bg-app); border: none; padding: 0.6rem 1.2rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+
+        /* Modal */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 200; display: none; align-items: center; justify-content: center; }
+        .modal-card { background: var(--bg-panel); width: 100%; max-width: 450px; border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); padding: 2rem; box-shadow: var(--shadow-card); transform: scale(0.95); opacity: 0; transition: 0.2s; }
+        .modal-backdrop.active { display: flex; }
+        .modal-backdrop.active .modal-card { transform: scale(1); opacity: 1; }
+
+        /* Toast */
+        .toast-wrapper { position: fixed; bottom: 20px; right: 20px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--bg-panel); border: 1px solid var(--border-subtle); color: var(--text-primary); padding: 1rem 1.5rem; border-radius: var(--radius-sm); box-shadow: var(--shadow-card); display: flex; align-items: center; gap: 12px; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* --- WHATSAPP CHATBOT STYLES --- */
+        .chat-widget { position: fixed; bottom: 20px; right: 20px; z-index: 400; display: flex; flex-direction: column; align-items: flex-end; }
+        
+        .chat-toggle {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: var(--whatsapp-green);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 1.8rem; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4);
+            transition: transform 0.3s;
+        }
+        .chat-toggle:hover { transform: scale(1.1); }
+        .chat-toggle.active i { transform: rotate(45deg); }
+
+        .chat-window {
+            width: 350px; height: 500px;
+            background: #111b21;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            margin-bottom: 15px;
+            transform-origin: bottom right;
+            transform: scale(0); opacity: 0;
+            transition: all 0.3s;
+            border: 1px solid #202c33;
+        }
+        .chat-window.open { transform: scale(1); opacity: 1; }
+
+        .chat-header {
+            background: #202c33; padding: 10px 15px;
+            display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid #2f3b43;
+        }
+        .chat-avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; display: flex; align-items: center; justify-content: center; color: white; }
+        .chat-info h4 { font-size: 0.95rem; color: #e9edef; }
+        .chat-info p { font-size: 0.75rem; color: #8696a0; }
+
+        .chat-body {
+            flex: 1; padding: 15px; overflow-y: auto;
+            background-color: #0b141a;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        
+        .message { max-width: 80%; padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; line-height: 1.4; position: relative; }
+        .msg-bot { background: #202c33; color: #e9edef; align-self: flex-start; border-top-left-radius: 0; }
+        .msg-user { background: #005c4b; color: #e9edef; align-self: flex-end; border-top-right-radius: 0; }
+        .msg-time { font-size: 0.65rem; color: #8696a0; text-align: right; margin-top: 4px; display: block; }
+
+        .chat-input-area {
+            background: #202c33; padding: 10px;
+            display: flex; gap: 10px; align-items: center;
+        }
+        .chat-input {
+            flex: 1; background: #2a3942; border: none; border-radius: 8px;
+            padding: 10px; color: #e9edef; font-size: 0.9rem;
+        }
+        .chat-send {
+            background: transparent; border: none; color: #8696a0;
+            font-size: 1.2rem; cursor: pointer; transition: 0.2s;
+        }
+        .chat-send:hover { color: #00a884; }
+
+        .typing { font-size: 0.75rem; color: #8696a0; margin-left: 10px; display: none; }
+        .typing span { animation: blink 1.4s infinite both; }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0% { opacity: 0.2; } 20% { opacity: 1; } 100% { opacity: 0.2; } }
+
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="brand-logo">
+                <div class="brand-icon"><i class="fa-solid fa-layer-group"></i></div>
+                <h2 style="font-size: 1.25rem;">Nexus</h2>
+            </div>
+            <form id="login-form">
+                <div class="input-field" style="display: flex; align-items: center; gap: 10px; background: transparent; padding: 0;">
+                    <i class="fa-regular fa-envelope text-secondary"></i>
+                    <input type="text" id="login-email" placeholder="Usuário (admin)" class="input-field" style="margin:0; background:transparent;" required>
+                </div>
+                <div class="input-field" style="display: flex; align-items: center; gap: 10px; background: transparent; padding: 0;">
+                    <i class="fa-solid fa-lock text-secondary"></i>
+                    <input type="password" id="login-password" placeholder="Senha (admin)" class="input-field" style="margin:0; background:transparent;" required>
+                </div>
+                <div id="login-error" class="error-msg">
+                    <i class="fa-solid fa-circle-exclamation"></i> Credenciais inválidas. Use <strong>admin / admin</strong>
+                </div>
+                <button type="submit" class="btn-brand" style="margin-top: 1rem;">
+                    Entrar <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+            <p style="margin-top: 1.5rem; font-size: 0.75rem; color: var(--text-tertiary); text-align: center;">
+                <i class="fa-solid fa-info-circle"></i> Demo: usuário e senha = <strong>admin</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard-screen">
+        <aside class="sidebar">
+            <div class="brand-logo" style="margin-bottom: 3rem;">
+                <div class="brand-icon"><i class="fa-solid fa-layer-group"></i></div>
+                <h2 style="font-size: 1.25rem;">Nexus</h2>
+            </div>
+            <nav>
+                <a href="#" class="nav-item active"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-wallet"></i> Transações</a>
+                <a href="#" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Relatórios</a>
+            </nav>
+            <div class="user-mini">
+                <div class="avatar"><i class="fa-solid fa-user"></i></div>
+                <div>
+                    <div style="font-size: 0.85rem; font-weight: 600;">Admin User</div>
+                    <div style="font-size: 0.75rem; color: var(--text-tertiary); cursor: pointer;" onclick="logout()">Sair</div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="page-title">
+                    <h1>Visão Geral</h1>
+                    <p>Resumo financeiro do mês atual</p>
+                </div>
+                <div class="actions">
+                    <button class="btn-icon" onclick="exportCSV()" title="Exportar"><i class="fa-solid fa-download"></i></button>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Saldo Total</div>
+                    <div class="stat-value" id="total-balance">R$ 0,00</div>
+                    <div class="stat-icon icon-total"><i class="fa-solid fa-scale-balanced"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Receitas</div>
+                    <div class="stat-value" style="color: #34d399;" id="total-income">R$ 0,00</div>
+                    <div class="stat-icon icon-income"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Despesas</div>
+                    <div class="stat-value" style="color: #f87171;" id="total-expense">R$ 0,00</div>
+                    <div class="stat-icon icon-expense"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="text-lg font-semibold">Transações Recentes</h3>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="search-input" class="search-bar" placeholder="Buscar...">
+                            <button class="btn-add" onclick="openModal()">
+                                <i class="fa-solid fa-plus"></i> Nova
+                            </button>
+                        </div>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Data</th>
+                                <th>Valor</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-list"></tbody>
+                    </table>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 class="text-lg font-semibold">Análise</h3>
+                    </div>
+                    <div style="flex: 1; position: relative; display: flex; align-items: center; justify-content: center;">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- WHATSAPP CHATBOT -->
+    <div class="chat-widget">
+        <div class="chat-window" id="chat-window">
+            <div class="chat-header">
+                <div class="chat-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="chat-info">
+                    <h4>Nexus AI Assistant</h4>
+                    <p id="chat-status">Online</p>
+                </div>
+            </div>
+            <div class="chat-body" id="chat-body">
+                <div class="message msg-bot">
+                    Olá! Sou sua assistente financeira. Pergunte sobre saldo, gastos ou dicas.
+                    <span class="msg-time">Agora</span>
+                </div>
+            </div>
+            <div class="typing" id="typing-indicator">Digitando<span>.</span><span>.</span><span>.</span></div>
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="chat-input" placeholder="Digite...">
+                <button class="chat-send" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <div class="chat-toggle" onclick="toggleChat()">
+            <i class="fa-brands fa-whatsapp"></i>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-backdrop" id="modal">
+        <div class="modal-card">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 1.5rem;">
+                <h3 class="text-lg font-semibold">Nova Transação</h3>
+                <button class="btn-icon" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="transaction-form">
+                <div style="margin-bottom: 1rem;">
+                    <label class="text-xs text-secondary" style="display: block; margin-bottom: 0.5rem;">Descrição</label>
+                    <input type="text" id="desc" class="input-field" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label class="text-xs text-secondary" style="display: block; margin-bottom: 0.5rem;">Valor (R$)</label>
+                        <input type="number" id="amount" class="input-field" step="0.01" required>
+                    </div>
+                    <div>
+                        <label class="text-xs text-secondary" style="display: block; margin-bottom: 0.5rem;">Categoria</label>
+                        <select id="category" class="input-field">
+                            <option value="Moradia">Moradia</option>
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Lazer">Lazer</option>
+                            <option value="Salário">Salário</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="margin-bottom: 1.5rem;">
+                    <label class="text-xs text-secondary" style="display: block; margin-bottom: 0.5rem;">Tipo</label>
+                    <div style="display: flex; gap: 10px;">
+                        <label style="flex: 1; background: var(--bg-element); padding: 0.75rem; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="radio" name="type" value="expense" checked> <span class="text-sm" style="color: #f87171">Despesa</span>
+                        </label>
+                        <label style="flex: 1; background: var(--bg-element); padding: 0.75rem; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="radio" name="type" value="income"> <span class="text-sm" style="color: #34d399">Receita</span>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn-brand">Salvar</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast-wrapper" id="toast-container"></div>
+
+    <script>
+        // --- VARIÁVEIS GLOBAIS ---
+        const loginScreen = document.getElementById('login-screen');
+        const dashboardScreen = document.getElementById('dashboard-screen');
+        const modal = document.getElementById('modal');
+        const transactionForm = document.getElementById('transaction-form');
+        const searchInput = document.getElementById('search-input');
+        
+        let transactions = JSON.parse(localStorage.getItem('nexus_data')) || [];
+        let chartInstance = null;
+
+        // --- AUTENTICAÇÃO ---
+        function checkAuth() {
+            if(localStorage.getItem('nexus_auth') === 'true') {
+                showDashboard();
+            } else {
+                loginScreen.style.display = 'flex';
+                dashboardScreen.style.display = 'none';
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value.trim();
+            const errorMsg = document.getElementById('login-error');
+
+            // Validação: admin / admin
+            if ((email === 'admin' || email === 'admin@empresa.com') && password === 'admin') {
+                errorMsg.classList.remove('show');
+                localStorage.setItem('nexus_auth', 'true');
+                showToast('Bem-vindo, Admin!', 'success');
+                showDashboard();
+            } else {
+                errorMsg.classList.add('show');
+                document.getElementById('login-email').style.borderColor = '#f87171';
+                document.getElementById('login-password').style.borderColor = '#f87171';
+                setTimeout(() => {
+                    document.getElementById('login-email').style.borderColor = '';
+                    document.getElementById('login-password').style.borderColor = '';
+                }, 2000);
+            }
+        });
+
+        document.getElementById('login-email').addEventListener('input', () => {
+            document.getElementById('login-error').classList.remove('show');
+        });
+        document.getElementById('login-password').addEventListener('input', () => {
+            document.getElementById('login-error').classList.remove('show');
+        });
+
+        function logout() {
+            localStorage.removeItem('nexus_auth');
+            location.reload();
+        }
+
+        function showDashboard() {
+            loginScreen.style.display = 'none';
+            dashboardScreen.style.display = 'flex';
+            updateUI();
+        }
+
+        // --- CRUD TRANSAÇÕES ---
+        function addTransaction(e) {
+            e.preventDefault();
+            const desc = document.getElementById('desc').value;
+            let amount = parseFloat(document.getElementById('amount').value);
+            const category = document.getElementById('category').value;
+            const type = document.querySelector('input[name="type"]:checked').value;
+
+            if (type === 'expense') amount = -Math.abs(amount);
+            else amount = Math.abs(amount);
+
+            transactions.unshift({
+                id: Date.now(),
+                desc,
+                amount,
+                category,
+                date: new Date().toLocaleDateString('pt-BR')
+            });
+
+            saveData();
+            updateUI();
+            closeModal();
+            transactionForm.reset();
+            showToast('Transação criada', 'success');
+        }
+
+        function removeTransaction(id) {
+            if(confirm('Excluir item?')) {
+                transactions = transactions.filter(t => t.id !== id);
+                saveData();
+                updateUI();
+                showToast('Item removido', 'error');
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('nexus_data', JSON.stringify(transactions));
+        }
+
+        // --- UI ---
+        function formatCurrency(val) {
+            return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function updateUI(filterText = '') {
+            const list = document.getElementById('transaction-list');
+            list.innerHTML = '';
+            
+            const filtered = transactions.filter(t => 
+                t.desc.toLowerCase().includes(filterText.toLowerCase()) || 
+                t.category.toLowerCase().includes(filterText.toLowerCase())
+            );
+
+            if(filtered.length === 0) {
+                list.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 2rem; color: var(--text-tertiary);">Nenhum dado encontrado</td></tr>';
+            }
+
+            filtered.forEach(t => {
+                const isPos = t.amount > 0;
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <div class="font-medium">${t.desc}</div>
+                        <div class="text-xs text-secondary">ID: #${t.id.toString().slice(-4)}</div>
+                    </td>
+                    <td><span class="text-sm text-secondary">${t.category}</span></td>
+                    <td class="text-sm text-secondary">${t.date}</td>
+                    <td class="font-semibold" style="color: ${isPos ? '#34d399' : '#f87171'}">
+                        ${isPos ? '+' : ''} ${formatCurrency(t.amount)}
+                    </td>
+                    <td style="text-align: right;">
+                        <button class="btn-icon" onclick="removeTransaction(${t.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                list.appendChild(row);
+            });
+
+            const income = transactions.filter(t => t.amount > 0).reduce((a, b) => a + b.amount, 0);
+            const expense = transactions.filter(t => t.amount < 0).reduce((a, b) => a + b.amount, 0);
+            
+            document.getElementById('total-income').innerText = formatCurrency(income);
+            document.getElementById('total-expense').innerText = formatCurrency(Math.abs(expense));
+            document.getElementById('total-balance').innerText = formatCurrency(income + expense);
+
+            updateChart();
+        }
+
+        // --- GRÁFICO (CORRIGIDO) ---
+        function updateChart() {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            const expenses = transactions.filter(t => t.amount < 0);
+            const cats = {};
+            expenses.forEach(t => cats[t.category] = (cats[t.category] || 0) + Math.abs(t.amount));
+
+            if(chartInstance) chartInstance.destroy();
+
+            Chart.defaults.color = '#71717a';
+            Chart.defaults.borderColor = '#27272a';
+
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(cats).length ? Object.keys(cats) : ['Sem dados'],
+                    datasets: [{
+                        data: Object.values(cats).length ? Object.values(cats) : [1],
+                        backgroundColor: ['#6366f1', '#a855f7', '#ec4899', '#f43f5e', '#10b981'],
+                        borderWidth: 0,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 20 } }
+                    }
+                }
+            });
+        }
+
+        // --- UTILS ---
+        function openModal() { modal.classList.add('active'); }
+        function closeModal() { modal.classList.remove('active'); }
+        modal.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+
+        function showToast(msg, type) {
+            const div = document.createElement('div');
+            div.className = 'toast';
+            div.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-check-circle' : 'fa-circle-exclamation'}" style="color: ${type === 'success' ? '#34d399' : '#f87171'}"></i> <span>${msg}</span>`;
+            document.getElementById('toast-container').appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        function exportCSV() {
+            let csv = "ID,Descricao,Categoria,Valor,Data\n";
+            transactions.forEach(t => csv += `${t.id},"${t.desc}",${t.category},${t.amount},${t.date}\n`);
+            const link = document.createElement("a");
+            link.href = "text/csv;charset=utf-8," + encodeURI(csv);
+            link.download = "relatorio.csv";
+            link.click();
+        }
+
+        // --- CHATBOT ---
+        const chatWindow = document.getElementById('chat-window');
+        const chatBody = document.getElementById('chat-body');
+        const chatInput = document.getElementById('chat-input');
+        const typingIndicator = document.getElementById('typing-indicator');
+        let isChatOpen = false;
+
+        function toggleChat() {
+            isChatOpen = !isChatOpen;
+            const toggleBtn = document.querySelector('.chat-toggle');
+            
+            if (isChatOpen) {
+                chatWindow.classList.add('open');
+                toggleBtn.classList.add('active');
+                toggleBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            } else {
+                chatWindow.classList.remove('open');
+                toggleBtn.classList.remove('active');
+                toggleBtn.innerHTML = '<i class="fa-brands fa-whatsapp"></i>';
+            }
+        }
+
+        function getTime() {
+            const now = new Date();
+            return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender === 'user' ? 'msg-user' : 'msg-bot'}`;
+            div.innerHTML = `${text}<span class="msg-time">${getTime()}</span>`;
+            chatBody.appendChild(div);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function processAIResponse(input) {
+            const lowerInput = input.toLowerCase();
+            const income = transactions.filter(t => t.amount > 0).reduce((a, b) => a + b.amount, 0);
+            const expense = Math.abs(transactions.filter(t => t.amount < 0).reduce((a, b) => a + b.amount, 0));
+            const balance = income - expense;
+
+            typingIndicator.style.display = 'block';
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            setTimeout(() => {
+                typingIndicator.style.display = 'none';
+                let response = "";
+
+                if (lowerInput.includes('saldo') || lowerInput.includes('quanto tenho')) {
+                    response = `Seu saldo atual é de <strong>${formatCurrency(balance)}</strong>.`;
+                } else if (lowerInput.includes('gastei') || lowerInput.includes('despesa') || lowerInput.includes('gastos')) {
+                    response = `Você gastou um total de <strong>${formatCurrency(expense)}</strong> neste período.`;
+                } else if (lowerInput.includes('ganhei') || lowerInput.includes('receita') || lowerInput.includes('entrada')) {
+                    response = `Suas receitas somam <strong>${formatCurrency(income)}</strong>.`;
+                } else if (lowerInput.includes('dica') || lowerInput.includes('economia')) {
+                    response = "Tente a regra 50-30-20: 50% necessidades, 30% desejos, 20% poupança.";
+                } else if (lowerInput.includes('olá') || lowerInput.includes('oi')) {
+                    response = "Olá! Como posso ajudar com suas finanças hoje?";
+                } else {
+                    response = "Desculpe, tente perguntar sobre 'saldo', 'gastos' ou 'dicas'.";
+                }
+
+                addMessage(response, 'bot');
+            }, 1000);
+        }
+
+        function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text) return;
+            addMessage(text, 'user');
+            chatInput.value = '';
+            processAIResponse(text);
+        }
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // --- INICIALIZAÇÃO ---
+        transactionForm.addEventListener('submit', addTransaction);
+        searchInput.addEventListener('input', (e) => updateUI(e.target.value));
+        checkAuth();
+    </script>
+</body>
+</html>
